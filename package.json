@@ -1,0 +1,16 @@
+{
+  "dependencies": {
+    "next": "^16.5.3",
+    "pdfmake": "^0.2.23",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "start": "next start",
+    "build": "next build --webpack",
+    "seed": "node --env-file=.env.local --env-file=.private/seed.env scripts/seed.js"
+  }
+}
