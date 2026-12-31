@@ -1,0 +1,10 @@
+.env*
+.private/
+.git/
+.next/
+node_modules/
+*.log
+*.pdf
+scripts/
+schema.sql
+README.md
