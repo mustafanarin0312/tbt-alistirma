@@ -1,5 +1,6 @@
 import {current,digest,query,random,verify} from '../../lib/db'
 import weeks from '../../lib/weeks.json'
+import {summarize} from '../../lib/attempts'
 
 
 const questions=new Map(weeks.flatMap(w=>w.qs.map((q,i)=>[w.n+'-'+(i+1),q])))
@@ -61,8 +62,18 @@ export default async function handler(req,res) {
   const u=await current(req)
   if(!u||req.body.account!==u.login)return fail(res,401)
   if(action==='answer'&&u.role==='student')return await answer(res,u.login,req.body)
+  if(action==='attempts'&&u.role==='faculty'){
+   if(typeof req.body.department!=='string')return fail(res,400)
+   const rows=await query(`SELECT a.id,a.student,a.week,a.mode,a.plan,a.score,a.started_at,a.finished_at,
+    jsonb_array_length(a.answers) AS answered,
+    row_number() OVER (PARTITION BY a.student,a.mode,a.week ORDER BY a.started_at,a.id) AS attempt_no
+    FROM tbt_attempts a JOIN tbt_users u ON a.student=u.login
+    WHERE u.role='student' AND u.department=$1 ORDER BY a.started_at DESC,a.id DESC`,[req.body.department])
+   return res.json(rows.map(summarize))
+  }
   if(action==='history'&&u.role==='faculty'){
-   const rows=await query('SELECT id,mode,week,answers,score,finished_at,started_at,jsonb_array_length(plan) AS total FROM tbt_attempts WHERE student=$1 ORDER BY started_at DESC',[req.body.student])
+   const rows=await query(`SELECT id,mode,week,answers,score,finished_at,started_at,jsonb_array_length(plan) AS total
+    FROM tbt_attempts WHERE student=$1 AND ($2::uuid IS NULL OR id=$2) ORDER BY started_at DESC,id DESC`,[req.body.student,req.body.id??null])
    return res.json(rows)
   }
   return fail(res,403)
